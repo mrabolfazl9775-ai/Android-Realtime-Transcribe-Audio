@@ -1,0 +1,101 @@
+{
+  "entities": {
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Authenticated user profile, visual theme preferences, and real-time dubbing engine customization.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "User display name from Google Sign-In." },
+        "email": { "type": "string", "description": "User email from Google Sign-In." },
+        "uiLanguage": { "type": "string", "enum": ["fa", "en"] },
+        "themeMode": { "type": "string", "enum": ["DARK", "LIGHT", "SYSTEM"] },
+        "accentId": { "type": "string", "enum": ["CYAN", "EMERALD", "VIOLET", "AMBER", "CORAL"] },
+        "sourceLang": { "type": "string", "description": "Source BCP-47 language code or auto." },
+        "targetLang": { "type": "string", "description": "Target BCP-47 language code." },
+        "engineMode": { "type": "string", "enum": ["FAST_LIVE", "HIGH_ACCURACY"] },
+        "voiceName": { "type": "string", "description": "Selected Gemini AI HD voice identifier." },
+        "speakingTone": { "type": "string", "enum": ["NATURAL", "FORMAL", "CINEMATIC", "DOCUMENTARY", "ENERGETIC"] },
+        "speechRate": { "type": "number", "description": "Playback speech rate multiplier (0.6 to 1.8)." },
+        "voicePitch": { "type": "number", "description": "Playback pitch multiplier (0.75 to 1.35)." },
+        "duckingLevel": { "type": "number", "description": "Source app volume attenuation level (0.0 to 1.0)." },
+        "captureSource": { "type": "string", "enum": ["SYSTEM_AUDIO", "MICROPHONE"] },
+        "vadSensitivity": { "type": "number", "description": "Voice activity detection sensitivity (0.1 to 1.0)." },
+        "floatingOverlayEnabled": { "type": "boolean", "description": "Whether floating subtitle pill overlay is enabled." },
+        "overlayOpacity": { "type": "number", "description": "Floating subtitle pill background opacity (0.3 to 1.0)." },
+        "captionFontScale": { "type": "number", "description": "Live caption font scale multiplier (0.8 to 1.5)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId", "displayName", "email", "uiLanguage", "themeMode", "accentId",
+        "sourceLang", "targetLang", "engineMode", "voiceName", "speakingTone",
+        "speechRate", "voicePitch", "duckingLevel", "captureSource",
+        "vadSensitivity", "floatingOverlayEnabled", "overlayOpacity",
+        "captionFontScale", "createdAt", "updatedAt"
+      ]
+    },
+    "DubbingPreset": {
+      "title": "DubbingPreset",
+      "description": "Saved quick-switch dubbing configuration profile.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "sourceLang": { "type": "string" },
+        "targetLang": { "type": "string" },
+        "engineMode": { "type": "string", "enum": ["FAST_LIVE", "HIGH_ACCURACY"] },
+        "voiceName": { "type": "string" },
+        "speakingTone": { "type": "string", "enum": ["NATURAL", "FORMAL", "CINEMATIC", "DOCUMENTARY", "ENERGETIC"] },
+        "speechRate": { "type": "number" },
+        "voicePitch": { "type": "number" },
+        "duckingLevel": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "name", "sourceLang", "targetLang", "engineMode",
+        "voiceName", "speakingTone", "speechRate", "voicePitch",
+        "duckingLevel", "createdAt", "updatedAt"
+      ]
+    },
+    "TranslationSession": {
+      "title": "TranslationSession",
+      "description": "Recorded dubbing session with original and translated caption segments.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "sourceLang": { "type": "string" },
+        "targetLang": { "type": "string" },
+        "engineMode": { "type": "string", "enum": ["FAST_LIVE", "HIGH_ACCURACY"] },
+        "durationSeconds": { "type": "integer" },
+        "segmentCount": { "type": "integer" },
+        "previewOriginal": { "type": "string" },
+        "previewTranslated": { "type": "string" },
+        "segments": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "title", "sourceLang", "targetLang", "engineMode",
+        "durationSeconds", "segmentCount", "previewOriginal", "previewTranslated",
+        "segments", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "Per-user profile and studio settings document."
+    },
+    "/users/{userId}/presets/{presetId}": {
+      "schema": { "$ref": "#/entities/DubbingPreset" },
+      "description": "User's saved dubbing presets."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/TranslationSession" },
+      "description": "User's saved real-time dubbing session transcripts."
+    }
+  }
+}

@@ -1,0 +1,199 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidEngineMode(mode) {
+      return mode in ['FAST_LIVE', 'HIGH_ACCURACY'];
+    }
+
+    function isValidTone(tone) {
+      return tone in ['NATURAL', 'FORMAL', 'CINEMATIC', 'DOCUMENTARY', 'ENERGETIC'];
+    }
+
+    function isValidUserSettings(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() <= 100 &&
+             data.email is string && data.email.size() <= 200 &&
+             data.uiLanguage in ['fa', 'en'] &&
+             data.themeMode in ['DARK', 'LIGHT', 'SYSTEM'] &&
+             data.accentId in ['CYAN', 'EMERALD', 'VIOLET', 'AMBER', 'CORAL'] &&
+             data.sourceLang is string && data.sourceLang.size() >= 2 && data.sourceLang.size() <= 16 &&
+             data.targetLang is string && data.targetLang.size() >= 2 && data.targetLang.size() <= 16 &&
+             isValidEngineMode(data.engineMode) &&
+             data.voiceName is string && data.voiceName.size() >= 1 && data.voiceName.size() <= 40 &&
+             isValidTone(data.speakingTone) &&
+             data.speechRate is number && data.speechRate >= 0.6 && data.speechRate <= 1.8 &&
+             data.voicePitch is number && data.voicePitch >= 0.75 && data.voicePitch <= 1.35 &&
+             data.duckingLevel is number && data.duckingLevel >= 0.0 && data.duckingLevel <= 1.0 &&
+             data.captureSource in ['SYSTEM_AUDIO', 'MICROPHONE'] &&
+             data.vadSensitivity is number && data.vadSensitivity >= 0.1 && data.vadSensitivity <= 1.0 &&
+             data.floatingOverlayEnabled is bool &&
+             data.overlayOpacity is number && data.overlayOpacity >= 0.3 && data.overlayOpacity <= 1.0 &&
+             data.captionFontScale is number && data.captionFontScale >= 0.8 && data.captionFontScale <= 1.5;
+    }
+
+    function isValidPreset(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+             data.sourceLang is string && data.sourceLang.size() >= 2 && data.sourceLang.size() <= 16 &&
+             data.targetLang is string && data.targetLang.size() >= 2 && data.targetLang.size() <= 16 &&
+             isValidEngineMode(data.engineMode) &&
+             data.voiceName is string && data.voiceName.size() >= 1 && data.voiceName.size() <= 40 &&
+             isValidTone(data.speakingTone) &&
+             data.speechRate is number && data.speechRate >= 0.6 && data.speechRate <= 1.8 &&
+             data.voicePitch is number && data.voicePitch >= 0.75 && data.voicePitch <= 1.35 &&
+             data.duckingLevel is number && data.duckingLevel >= 0.0 && data.duckingLevel <= 1.0;
+    }
+
+    function isValidSession(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.sourceLang is string && data.sourceLang.size() >= 2 && data.sourceLang.size() <= 16 &&
+             data.targetLang is string && data.targetLang.size() >= 2 && data.targetLang.size() <= 16 &&
+             isValidEngineMode(data.engineMode) &&
+             data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 86400 &&
+             data.segmentCount is int && data.segmentCount >= 0 && data.segmentCount <= 500 &&
+             data.previewOriginal is string && data.previewOriginal.size() <= 500 &&
+             data.previewTranslated is string && data.previewTranslated.size() <= 500 &&
+             data.segments is list && data.segments.size() <= 100 &&
+             (data.segments.size() == 0 || (
+               data.segments[0] is map &&
+               data.segments[0].original is string &&
+               data.segments[0].translated is string
+             ));
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'email', 'uiLanguage', 'themeMode', 'accentId',
+                         'sourceLang', 'targetLang', 'engineMode', 'voiceName', 'speakingTone',
+                         'speechRate', 'voicePitch', 'duckingLevel', 'captureSource',
+                         'vadSensitivity', 'floatingOverlayEnabled', 'overlayOpacity',
+                         'captionFontScale', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'uiLanguage', 'themeMode', 'accentId',
+                         'sourceLang', 'targetLang', 'engineMode', 'voiceName', 'speakingTone',
+                         'speechRate', 'voicePitch', 'duckingLevel', 'captureSource',
+                         'vadSensitivity', 'floatingOverlayEnabled', 'overlayOpacity',
+                         'captionFontScale', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserSettings(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserSettings(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'email', 'uiLanguage', 'themeMode', 'accentId',
+                         'sourceLang', 'targetLang', 'engineMode', 'voiceName', 'speakingTone',
+                         'speechRate', 'voicePitch', 'duckingLevel', 'captureSource',
+                         'vadSensitivity', 'floatingOverlayEnabled', 'overlayOpacity',
+                         'captionFontScale', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /presets/{presetId} {
+        allow get: if isOwner(userId) && isValidId(presetId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(presetId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'name', 'sourceLang', 'targetLang', 'engineMode',
+                           'voiceName', 'speakingTone', 'speechRate', 'voicePitch',
+                           'duckingLevel', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'name', 'sourceLang', 'targetLang', 'engineMode',
+                           'voiceName', 'speakingTone', 'speechRate', 'voicePitch',
+                           'duckingLevel', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidPreset(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(presetId) &&
+                         isValidPreset(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'sourceLang', 'targetLang', 'engineMode',
+                           'voiceName', 'speakingTone', 'speechRate', 'voicePitch',
+                           'duckingLevel', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(presetId);
+      }
+
+      match /sessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'sourceLang', 'targetLang', 'engineMode',
+                           'durationSeconds', 'segmentCount', 'previewOriginal', 'previewTranslated',
+                           'segments', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'sourceLang', 'targetLang', 'engineMode',
+                           'durationSeconds', 'segmentCount', 'previewOriginal', 'previewTranslated',
+                           'segments', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidSession(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         isValidSession(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "SedaTunnel",
+  "description": "Real-time system audio translation and AI dubbing tunnel with bilingual Persian/English UI, studio voice customization, and cloud-synced presets.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
